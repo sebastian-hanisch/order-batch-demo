@@ -134,6 +134,17 @@ Kommissionierzeit und mehr Durchsatz, ohne dass sich an der Zahl der zu pickende
 """
 )
 
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/order-batching-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Im Lager sammelt ein Kommissionierer die Artikel der Kundenbestellungen ein. Ginge er für jede Bestellung einzeln los, liefe er viele ähnliche Wege mehrfach. Beim **Order Batching** fasst man mehrere Bestellungen zu einem Batch zusammen, den er in einer einzigen Tour abarbeitet, solange Wagen oder Volumen reichen. Die Kunst liegt darin, Bestellungen zu bündeln, deren Artikel nah beieinander liegen. Zwei Verfahren bilden die ersten Batches. Danach verschiebt und tauscht eine Suche Bestellungen zwischen den Batches und verbessert die Reihenfolge der Stopps, solange der Weg kürzer wird. Die Demo ist ein stark vereinfachtes Modell mit erzeugten Lager- und Bestelldaten.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/order-batching-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
+
 st.caption("🎯 Schnellstart – ein Beispielszenario laden:")
 preset_col1, preset_col2, preset_col3 = st.columns(3)
 with preset_col1:
@@ -569,6 +580,26 @@ Routenoptimierung je Batch bleibt aber dasselbe.
     )
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/order-batching-erklaert.json, nicht von Hand ändern)
+    st.markdown(
+        r"""
+**Lesehilfe.** Gegeben sind die Bestellungen mit ihren Positionen, die Größe $s_i$ jeder Position, die Kapazität $Q$ je Batch und die Wege $d$ im Lager. Gesucht sind die Aufteilung der Bestellungen in Batches und die Besuchsreihenfolge $R_v$ je Batch, sodass die gesamte Laufdistanz möglichst kurz wird.
+
+| Symbol | Bedeutung |
+|---|---|
+| $O$, $o$ | Menge der Bestellungen, einzelne Bestellung |
+| $P_o$ | Positionen der Bestellung $o$ |
+| $I$, $i$ | alle Lagerpositionen, einzelne Lagerposition |
+| $s_i$ | Kapazitätsgröße der Position $i$ (Positionen-Modus 1, Volumen-Modus das Volumen) |
+| $Q$ | Kapazität eines Batches |
+| $B_v$ | Batch $v$ (Menge von Bestellungen) |
+| $R_v$ | Besuchsreihenfolge der Positionen von Batch $v$ |
+| $d(i, j)$ | Weg zwischen zwei Lagerpositionen bzw. zum Depot |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/order-batching-erklaert.html#fachleute)
+        """
+    )
+    # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
 **Gegeben:**
