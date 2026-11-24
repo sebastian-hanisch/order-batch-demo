@@ -46,7 +46,7 @@ Ergebnis zuerst ("Ihr optimierter Batchplan"), Methodenvergleich sekundär im Ex
 - Synthetisches Lagerlayout: parallele Gänge zwischen vorderer und hinterer Quergasse, Weg immer
   über die kürzere der beiden Quergassen bei Gangwechsel - das Standardmodell der
   Kommissionier-Routing-Literatur (Roodbergen & de Koster).
-- Zwei selbst implementierte Batching-Strategien: **Greedy-Seed-Batching** (klassisches
+- Zwei ohne Fremdpaket implementierte Batching-Strategien: **Greedy-Seed-Batching** (klassisches
   Seed-Verfahren) und **Zonen-Sweep-Batching** (sortiert nach Gang-Schwerpunkt, analog zum
   Sweep-Algorithmus der Tourenplanung-Demo).
 - Zwei umschaltbare Kapazitätsarten: **max. Positionen je Batch** (die in der Batching-Literatur
