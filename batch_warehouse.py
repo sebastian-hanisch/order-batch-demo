@@ -1,8 +1,7 @@
 """
 Lagerlayout und Distanzberechnung: parallele Gänge zwischen einer vorderen
-und einer hinteren Quergasse (das Standardmodell der Kommissionier-
-Literatur, z. B. bei Roodbergen & de Koster für S-Shape/Return/Largest-Gap-
-Routing vorausgesetzt), plus eine feste Packstation ("Depot") am linken Ende
+und einer hinteren Quergasse (Ein-Block-Layout,
+vgl. Henn, Koch und Wäscher 2011), plus eine feste Packstation ("Depot") am linken Ende
 der vorderen Quergasse.
 
 Weg zwischen zwei Positionen im selben Gang: einfache Differenz der

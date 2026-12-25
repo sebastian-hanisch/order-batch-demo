@@ -1,14 +1,14 @@
 # Order Batching (Kommissionier-Batchbildung)
 
-**[→ Demo live ausprobieren](https://sebastianhanisch-orderbatch-demo.streamlit.app/)**
+**[→ Demo live ausprobieren](https://sebastianhanisch-order-batch-demo.streamlit.app/)**
 
 Siebte Demo im Portfolio, nach Tourenplanung (VRP), 3D-Packungsoptimierung, Seefracht-
 Konsolidierung (LCL), Liniennetz-Design (ÖPNV), Tor-Zuordnung (Cross-Dock) und LKW-Zeitfenster-
 Buchung. Zurück im Kernfeld Intralogistik: Kundenbestellungen werden zu Kommissionier-Batches
 gruppiert, die ein Kommissionierer in **einer** Tour durchs Lager abarbeitet, begrenzt durch eine
 Kapazität (max. Positionen je Batch, z. B. die Fächer eines Kommissionierwagens) - das klassische
-**Order Batching Problem** aus der Warehousing-Literatur (grundlegend bereits Elsayed 1981; das
-hier verwendete parallele-Gang-Modell folgt Gademann & van de Velde 2005).
+**Order Batching Problem** aus der Warehousing-Literatur (Überblick: Henn, Koch & Wäscher 2011;
+die Seed-Verfahren zur Batchbildung führen sie auf Elsayed 1981 zurück).
 
 Selbe Methodik wie bei den anderen Demos: Konstruktionsheuristik(en) + Bewertung + Vergleich,
 Ergebnis zuerst ("Ihr optimierter Batchplan"), Methodenvergleich sekundär im Expander.
@@ -18,10 +18,9 @@ Ergebnis zuerst ("Ihr optimierter Batchplan"), Methodenvergleich sekundär im Ex
 > einem lokalen Entwicklungsrechner gemessen (AMD Ryzen 7 7800X3D, 8 Kerne/16 Threads, ~4,2 GHz,
 > 31 GB RAM) - aktuelle, vergleichsweise starke Desktop-Hardware mit hoher Single-Core-Leistung.
 > Auf **Streamlit Community Cloud** (siehe Abschnitt 3 unten, der kostenlose Hosting-Weg für diese
-> Demo) läuft die App typischerweise auf deutlich schwächerer, geteilter Hardware (oft nur 1
-> geteilte vCPU, ~1 GB RAM). Die tatsächlichen Zeiten dort - insbesondere die Inter-Batch-Suche bei
-> großen Instanzen und das `ILS_TIME_BUDGET_S`-Zeitbudget - dürften spürbar länger ausfallen als
-> hier dokumentiert. Die Konstante `ILS_TIME_BUDGET_S` (`batch_constants.py`) ist bislang NICHT für
+> Demo) läuft die App auf anderer, geteilter Hardware. Die Zeiten dort - insbesondere die
+> Inter-Batch-Suche bei großen Instanzen und das `ILS_TIME_BUDGET_S`-Zeitbudget - sind nicht
+> gemessen und dürften länger ausfallen als hier dokumentiert. Die Konstante `ILS_TIME_BUDGET_S` (`batch_constants.py`) ist bislang NICHT für
 > schwächere Hosting-Hardware nachgemessen oder angepasst worden.
 
 ## Dateistruktur
@@ -38,19 +37,18 @@ Ergebnis zuerst ("Ihr optimierter Batchplan"), Methodenvergleich sekundär im Ex
 | `batch_visualization.py` | 2D-Lagergrundriss mit Plotly (Übersicht + Batch-Detail) |
 | `batch_ui_panel.py` | Wiederverwendbares UI-Panel je Batching-Strategie |
 | `batch_pdf_export.py` | PDF-Batchplan-Export |
-| `batch_feedback.py` | Feedback-Logging (CSV) |
-| `tests/test_app.py` | Testsuite (82 Tests) |
+| `tests/` | Testsuite (85 Tests) |
 
 ## Funktionsumfang
 
 - Synthetisches Lagerlayout: parallele Gänge zwischen vorderer und hinterer Quergasse, Weg immer
-  über die kürzere der beiden Quergassen bei Gangwechsel - das Standardmodell der
-  Kommissionier-Routing-Literatur (Roodbergen & de Koster).
+  über die kürzere der beiden Quergassen bei Gangwechsel - ein sogenanntes Ein-Block-Layout
+  (Henn, Koch & Wäscher 2011).
 - Zwei ohne Fremdpaket implementierte Batching-Strategien: **Greedy-Seed-Batching** (klassisches
   Seed-Verfahren) und **Zonen-Sweep-Batching** (sortiert nach Gang-Schwerpunkt, analog zum
   Sweep-Algorithmus der Tourenplanung-Demo).
-- Zwei umschaltbare Kapazitätsarten: **max. Positionen je Batch** (die in der Batching-Literatur
-  übliche Vereinfachung, realistisch bei einheitlichen Artikelgrößen) oder **max. Volumen je
+- Zwei umschaltbare Kapazitätsarten: **max. Positionen je Batch** (die einfache
+  Vereinfachung, passend bei einheitlichen Artikelgrößen) oder **max. Volumen je
   Batch** (realistischer bei stark heterogenen Sortimenten, z. B. Grocery/General Merchandise,
   wo eine einzelne großvolumige Position den Batch bereits füllen kann, ohne dass die
   Positionsanzahl das anzeigt) - auf Nutzeranfrage ergänzt, siehe Abschnitt unten.
@@ -68,18 +66,21 @@ Ergebnis zuerst ("Ihr optimierter Batchplan"), Methodenvergleich sekundär im Ex
   (eine Tour je Bestellung, kein Batching) - macht den wirtschaftlichen Nutzen von Batching an
   sich sichtbar, nicht nur den Unterschied zwischen den beiden Strategien.
 - Direkt editierbare Positionstabelle, drei Ein-Klick-Beispielszenarien, Permalink (URL spiegelt
-  die aktuelle Konfiguration), PDF-Batchplan-Export, Feedback-Mechanismus.
+  die aktuelle Konfiguration), PDF-Batchplan-Export.
 
 ## Warum zwei Batching-Strategien statt einer
 
 Order Batching zerfällt in zwei gekoppelte Teilentscheidungen (siehe Expander "📐 Mathematische
 Formulierung" in der App): welche Bestellungen in denselben Batch kommen, und in welcher
-Reihenfolge die Positionen eines Batches abgelaufen werden. Die Batch-Bildung ist NP-schwer
-(verwandt mit Bin Packing, Gademann & van de Velde 2005); das Routing je Batch ist im Allgemeinen
-ein Traveling-Salesman-Problem, im hier verwendeten Ein-Block-Layout (parallele Gänge, zwei
-Quergassen) aber polynomiell exakt lösbar (Ratliff & Rosenthal 1983) - die Demo nutzt dafür
-bewusst Nearest-Neighbor + 2-opt. Eine gemeinsame exakte Lösung ist bei realistischen
-Instanzgrößen praktisch nicht mehr berechenbar. Greedy-Seed
+Reihenfolge die Positionen eines Batches abgelaufen werden. Die Batch-Bildung ist NP-schwer,
+sobald mehr als zwei Bestellungen in einen Batch passen (Gademann & van de Velde 2005, zitiert
+nach de Koster et al. 2007; Kapazität dort als Anzahl Bestellungen, Henn et al. 2011). Das Routing
+je Batch ist im Allgemeinen ein Traveling-Salesman-Problem, im hier verwendeten Ein-Block-Layout
+(parallele Gänge, zwei Quergassen) aber polynomiell exakt lösbar (Ratliff & Rosenthal 1983,
+zitiert nach de Koster et al.) - die Demo nutzt dafür bewusst Nearest-Neighbor + 2-opt. Exakte
+Verfahren für das Gesamtproblem gibt es: Gademann & van de Velde lösten damit laut Henn et al.
+Instanzen bis 30 Bestellungen bei höchstens 10 je Batch, die Rechenzeit wächst stark mit der Zahl
+der Bestellungen. Die Demo rechnet heuristisch. Greedy-Seed
 und Zonen-Sweep verfolgen zwei unterschiedliche Grundprinzipien für die erste Teilentscheidung
 (Ähnlichkeit zum bisherigen Batch-Inhalt vs. geografische Zonierung) - welches besser abschneidet,
 hängt vom Szenario ab (siehe die Ein-Klick-Beispielszenarien), weshalb beide direkt
@@ -192,7 +193,8 @@ Auf Nutzeranfrage ("siehst du bei der lokalen Suche noch Potenzial, Qualität un
 zwei unabhängige, gut etablierte Techniken geprüft - im Gegensatz zu den drei Clustering-Versuchen
 oben brachten hier BEIDE etwas.
 
-**Performance: Don't-Look-Bits** (Bentley 1992, Standardtechnik in TSP/VRP-Lokalsuche). Die
+**Performance: Don't-Look-Bits** (in der TSP-Lokalsuche übliche Technik; Lourenço, Martin &
+Stützle führen sie unter anderem auf Bentley 1992 zurück). Die
 Inter-Batch-Suche durchsuchte bislang bei JEDER Iteration wieder alle Batches von vorn, auch die,
 die seit dem letzten Zug gar nicht betroffen waren. Stattdessen jetzt eine Warteschlange
 "auffälliger" Batches: ein Batch verlässt sie, sobald von ihm aus kein verbessernder Zug mehr
@@ -202,7 +204,7 @@ Bestellungen: 1,32s → 0,41s). Qualität schwankt dabei nur geringfügig und ni
 (zwischen −2,0% und +1,8% je nach Szenario) - plausibel, da eine andere Zug-Reihenfolge zu einem
 anderen, aber vergleichbar guten lokalen Optimum führt, nicht zu einem grundsätzlich schlechteren.
 
-**Qualität: Iterated Local Search** (Lourenço, Martin & Stützle 2003). Reine Lokalsuche stoppt
+**Qualität: Iterated Local Search** (Lourenço, Martin & Stützle, arXiv:math/0102188). Reine Lokalsuche stoppt
 beim ERSTEN lokalen Optimum und kann es nicht wieder verlassen. Nach Erreichen eines lokalen
 Optimums jetzt gezielt stören (ein paar zufällige, zulässige Relocates, auch wenn das kurzfristig
 verschlechtert) und erneut optimieren, wiederholt für ein Zeitbudget statt eine feste Anzahl
@@ -315,7 +317,7 @@ Fix), kein Nachteil irgendwo - dieselbe Kategorie wie die Numpy-Indexierung weit
 Nach den Performance-Runden auf Nutzeranfrage die Qualitätsseite noch einmal geprüft: taugt eine
 andere ILS-Akzeptanzregel oder eine andere Störung als das aktuelle "Better"-Kriterium (jeder
 Neustart stört von der bisher besten Lösung, ein Kandidat wird nur bei echter Verbesserung neue
-Basis - Lourenço/Martin/Stützle 2003) plus reine Relocate-Störung? Vier etablierte Varianten isoliert
+Basis - Lourenço/Martin/Stützle, arXiv:math/0102188) plus reine Relocate-Störung? Vier etablierte Varianten isoliert
 getestet (je eine Variable geändert, über 5 Zufalls-Seeds gemittelt, gleiches Zeitbudget wie
 produktiv):
 
@@ -378,8 +380,7 @@ dadurch passen um Größenordnungen mehr Iterationen ins gleiche Budget, was die
 "bester Zug"-Cleverness von Tabu Search mehr als ausgleicht. Nicht übernommen.
 
 Als zweiter, ebenfalls vielversprechend eingeschätzter Kandidat wurde **Adaptive Large Neighborhood
-Search** (ALNS, Ropke/Pisinger 2006) geprüft - der VRP-Standardansatz für genau dieses Muster
-(Destroy-and-Repair statt zufälliger Einzelzüge). Ersetzt die bisherige leichte Störung (2 zufällige
+Search** (ALNS) geprüft (Destroy-and-Repair statt zufälliger Einzelzüge). Ersetzt die bisherige leichte Störung (2 zufällige
 Relocates) durch: gezielt mehrere Bestellungen entfernen (Random- oder Worst-Removal, also die
 Bestellungen mit dem größten aktuellen Distanz-Beitrag) und per Greedy- oder Regret-2-Insertion
 wieder einfügen (Regret-2: die Bestellung zuerst platzieren, bei der die zweitbeste Einfügeposition
@@ -484,10 +485,8 @@ Prozentzahlen bei kleinen/mittleren Instanzen aus der gesamten vorangegangenen U
 neun anderen Varianten oben) beruhen auf einer einzelnen Instanz und sollten dort mit Vorsicht
 behandelt werden, nicht als verlässliche Punktschätzung.
 
-Auf gezielte Nachfrage nach neuerer, problem-spezifischer Literatur (statt allgemeiner
-Metaheuristik-Paradigmen) recherchiert: **Variable Neighborhood Search** (VNS) ist mehrfach explizit
-für das Order Batching Problem untersucht worden (u. a. Menéndez et al. 2017, "Variable Neighborhood
-Search strategies for the Order Batching Problem", *Computers & Operations Research* 78).
+Auf gezielte Nachfrage nach einem problem-spezifischeren Verfahren (statt allgemeiner
+Metaheuristik-Paradigmen) wurde **Variable Neighborhood Search** (VNS) geprüft.
 Kern: eine GEORDNETE FOLGE strukturell unterschiedlicher Störungs-Nachbarschaften statt nur
 zunehmender Störstärke (der Unterschied zur bereits gescheiterten "Adaptiven Störstärke") - bei
 Stagnation wird zur nächsten, andersartigen Nachbarschaft eskaliert, bei jeder Verbesserung sofort
@@ -511,13 +510,17 @@ Don't-Look-Bits und verschachtelter 2-opt-Suche nahe an dem liegt, was mit diese
 Störungsmechanismus erreichbar ist. Nicht übernommen.
 
 Auf Nachfrage, ob sich RL-Explorationsstrategien anwenden lassen (nach der zuvor als schlechter Fit
-eingestuften Idee eines vollen Deep-Reinforcement-Learning-Ansatzes): **UCB1** (Upper Confidence
-Bound, Auer et al. 2002), die klassische Bandit-Explorationsstrategie. Statt die Ziel-Batch-Wahl in
-`perturb_batches` gleichverteilt zufällig zu treffen, bekommt jedes (Bestellung, Ziel-Batch)-Paar
-einen Score aus Erfolgsrate PLUS einem expliziten Unsicherheits-Bonus für wenig ausprobierte Paare
-(`score = Erfolgsrate + c·√(ln(N)/n)`, unbesuchte Paare zuerst). Der entscheidende Unterschied zur
-bereits gescheiterten Pheromon-Zielwahl: reine Erfolgs-Verstärkung kann sich auf wenige "bewährte"
-Ziele einpendeln, der UCB1-Bonus verhindert das strukturell.
+eingestuften Idee eines vollen Deep-Reinforcement-Learning-Ansatzes): eine Zielwahl **in
+Anlehnung an UCB1** (Upper Confidence Bound, Auer, Cesa-Bianchi & Fischer 2002). Statt das
+Ziel-Batch in `perturb_batches` gleichverteilt zufällig zu wählen, bekommt jedes
+(Bestellung, Ziel-Batch)-Paar einen Score aus Erfolgsrate plus einem Bonus für wenig ausprobierte
+Paare (`score = Erfolgsrate + c·√(ln(N)/n)`, unbesuchte Paare zuerst). Unterschiede zum
+UCB1-Verfahren von Auer et al.: gewählt wird nur unter den Ziel-Batches mit Platz, `N` zählt die
+Neustarts statt der Züge, je Neustart werden bis zu zwei Paare gezogen, ein Erfolg wird allen
+Paaren des Neustarts gutgeschrieben, und die Belohnungen sind weder unabhängig noch stationär. Die
+Regret-Schranke (Satz 1 dort) gilt hier deshalb nicht; ob die Regel hilft, sagt nur die Messung.
+Die Idee dahinter: reine Erfolgs-Verstärkung (die gescheiterte Pheromon-Zielwahl) kann sich auf
+wenige "bewährte" Ziele einpendeln, der Bonus wirkt dem entgegen.
 
 | Größe | Mittel über 3 Instanzen | Streuung |
 |---|---|---|
@@ -535,16 +538,15 @@ weil der Gewinn für sich genommen riesig wäre.
 Auf Nachfrage, ob sich der UCB1-Erfolg noch ausbauen lässt ("wir wissen jetzt, dass mehr Exploration
 gut ist - gibt's noch bessere Ansätze, z. B. Novelty Search?"), zunächst eine Korrektur der Prämisse:
 nicht "mehr Exploration" war der Erfolgsfaktor - Random Walk, Simulated Annealing und ALNS waren
-alle explorativer als die Baseline und sind alle gescheitert. UCB1 hat spezifisch geholfen, weil es
-die Vielfalt der bestehenden Zufallsauswahl NICHT reduziert (jede Option wird garantiert mindestens
-einmal probiert), sondern nur eine zusätzliche Gewichtung ergänzt. Zwei naheliegende Erweiterungen
+alle explorativer als die Baseline und sind alle gescheitert. Eine mögliche Erklärung für den
+kleinen UCB1-Gewinn (nicht eigens geprüft): die Regel probiert jede zulässige Option zuerst einmal
+und verengt die Auswahl dadurch weniger als die verworfenen Gewichtungen. Zwei naheliegende Erweiterungen
 DERSELBEN erfolgreichen Idee trotzdem geprüft, beide gegen die jetzt produktive UCB1-Baseline (nicht
 gegen die alte Zufallsversion):
 
 - **Thompson Sampling** statt UCB1: probabilistisch (Beta-Verteilung je (Bestellung,Ziel)-Paar, bei
-  jeder Wahl daraus sampeln) statt deterministischer Score-Formel - der andere große Bandit-Klassiker,
-  oft mit Vorteilen bei verrauschten Belohnungssignalen (unser Verbessert-Ja/Nein hängt vom kompletten
-  nachgelagerten Suchergebnis ab, ist also durchaus verrauscht).
+  jeder Wahl daraus sampeln) statt deterministischer Score-Formel. Das Belohnungssignal
+  (Verbessert-Ja/Nein) hängt vom kompletten nachgelagerten Suchergebnis ab, ist also verrauscht.
 - **UCB1 auch für die QUELL-Auswahl** (welche Bestellung überhaupt verschoben wird, bisher weiterhin
   rein zufällig) - anders als die bereits gescheiterte rein-gierige Worst-Order-Auswahl schließt
   UCB1s Bonus nie eine Option komplett aus.
@@ -577,15 +579,8 @@ Ziel-Batch-Wahl) ist die einzige Ausnahme und wurde übernommen.
 Ursprünglich liefen Zuteilungssuche und Routen-Politur zweistufig: die Inter-Batch-Suche
 konvergierte komplett mit Nearest-Neighbor-Qualitäts-Routen, ERST DANACH wurde jeder Batch einmalig
 per 2-opt poliert. Zuteilungs-Kandidatenzüge wurden also anhand noch nicht routenoptimierter
-Distanzen bewertet - das kann zu suboptimalen Zuteilungsentscheidungen führen. Auf Nutzerfrage
-("ist das, was Won & Olafsson 2005 vorgeschlagen haben?") in der Literatur verortet: Won/Olafsson
-(2005), "Joint order batching and order picking in warehouse operations" (*Int. J. Prod. Res.*
-43(7): 1427–1442), verfolgen denselben Grundgedanken - die Batchbildung anhand der TATSÄCHLICHEN
-Routenqualität statt einer groben Näherung zu bewerten -, allerdings für eine andere Zielfunktion
-(Kommissionierzeit UND Bestellungs-Wartezeit statt hier nur Distanz) und in einem Online-Kontext mit
-Bestellungs-Ankunftszeiten, den diese Demo nicht modelliert. "Joint Order Batching and Picker
-Routing Problem" (JOBPRP) ist mittlerweile ein eigenes, aktiv beforschtes Teilgebiet mit weiteren
-Ansätzen (cluster-basierte Tabu Search, exakte Branch-and-Cut-Verfahren, ein PSO+ACO-Hybrid).
+Distanzen bewertet - das kann zu suboptimalen Zuteilungsentscheidungen führen. Die Alternative:
+jeden Zuteilungszug gegen die bereits mit 2-opt verbesserten Routen bewerten.
 
 Umgesetzt: ein Batch verlässt die Don't-Look-Bits-Warteschlange erst, wenn WEDER ein verbessernder
 Relocate/Swap-Zug NOCH ein verbessernder 2-opt-Zug auf seiner eigenen Route mehr gefunden wird
@@ -674,9 +669,9 @@ Dabei gleich zwei weitere, selbst beobachtete Schwächen der Farbpalette behoben
   Behoben: ab der zweiten Palettenrunde wechselt zusätzlich das Marker-Symbol (Kreis, Quadrat,
   Raute, ...), sodass bis zu 8×8=64 Batches eindeutig unterscheidbar bleiben.
 - **Rot und Grün lagen direkt nebeneinander** in der ursprünglichen Palette (`#dc2626`, `#16a34a`)
-  - für farbfehlsichtige Nutzer (Rot-Grün-Schwäche betrifft ~8% der Männer) schwer zu unterscheiden.
-  Ersetzt durch die Okabe/Ito-Palette (2008), eine Standardempfehlung für farbfehlsichtige
-  Zugänglichkeit; Schwarz aus dem Original-Set durch ein Braun ersetzt, da die Packstation
+  - für farbfehlsichtige Nutzer (Rot-Grün-Schwäche: bei Männern europäischer Abstammung rund 8 %,
+  Okabe & Ito, jfly.uni-koeln.de/color) schwer zu unterscheiden. Ersetzt durch die Farben der
+  Okabe/Ito-Palette ("Color Universal Design", Stand 2008); Schwarz aus dem Original-Set durch ein Braun ersetzt, da die Packstation
   (Depot-Symbol) bereits fast schwarz eingefärbt ist.
 
 Vier neue, gezielte Tests für `_batch_style` (Übereinstimmung mit der Übersichtsfigur,
@@ -959,57 +954,38 @@ wären als "Inter-Batch- Suche" bzw. "Greedy-Seed/ Zonen-Sweep" mit überflüssi
 gerendert worden) - beide vor dem Testen bemerkt und behoben, live im Browser bestätigt (kein
 "Nutzeranfrage" mehr im Expander, keine der beiden Leerzeichen-Varianten im gerenderten Text).
 
-## Bugfix: Literaturverweis behauptete falsches Gründungsjahr des Order-Batching-Problems
+## Literaturverweise: was gelesen ist
 
-Auf Nutzerfrage ("Sind die Literaturverweise korrekt? Grundproblem von 2005 klingt merkwürdig")
-alle Zitate in App-Texten und Code-Kommentaren per Web-Recherche gegen die tatsächlichen
-Publikationen geprüft. Der Verdacht bestätigte sich für genau eine Stelle: Der "Wie funktioniert
-diese Demo?"-Expander (app.py) behauptete "Das Grundproblem geht auf Gademann & van de Velde
-(2005) zurück" - das Order Batching Problem als Forschungsfeld ist aber deutlich älter. Früheste
-identifizierte Arbeit: Elsayed, E.A. (1981), "Algorithms for Optimal Material Handling in
-Automatic Warehousing Systems", *International Journal of Production Research* 19(5), 525-535,
-gefolgt von Elsayed & Stern (1983) und Gibson & Sharp (1992), "Order Batching Procedures",
-*European Journal of Operational Research*. Gademann & van de Velde (2005) ist ein reales, korrekt
-zitiertes Paper - aber eine spätere Arbeit zu einem spezifischen Modell (paralleles Gang-Layout,
-Laufzeit-Minimierung), nicht die Begründung des Forschungsfelds. Genau dieses spezifische Modell
-folgt tatsächlich Gademann & van de Velde, das bleibt an den anderen Stellen (`batch_construction.py`-
-Docstring, README-Einleitung) unverändert korrekt attribuiert - nur die "Grundproblem geht zurück
-auf..."-Formulierung im App-Text war falsch.
+Der "Wie funktioniert diese Demo?"-Expander führte das Grundproblem früher auf Gademann & van de
+Velde (2005) zurück. Das war falsch und ist geändert.
 
-**Fix:** Text umformuliert auf "Das Grundproblem geht auf frühe Arbeiten wie Elsayed (1981) zurück
-[...]; das hier verwendete Modell [...] folgt insbesondere Gademann & van de Velde (2005)" - beide
-Zitate bleiben erhalten, aber jedes an der fachlich zutreffenden Stelle.
+Selbst gelesen:
 
-**Die übrigen Zitate wurden ebenfalls stichprobenartig gegen echte Publikationen geprüft** (Autoren,
-Jahr, Titel, Journal) und für korrekt befunden: Won & Olafsson (2005), "Joint order batching and
-order picking in warehouse operations", *Int. J. Prod. Res.* 43(7); Ratliff & Rosenthal (1983),
-"Order-Picking in a Rectangular Warehouse...", *Operations Research* 31(3); Roodbergen & de Koster
-(2001a/b) zu S-Shape/Return/Largest-Gap- und Zwei-Block-Routing; Bentley (1992), "Fast Algorithms
-for Geometric Traveling Salesman Problems" (Don't-Look-Bits); Auer, Cesa-Bianchi & Fischer (2002),
-"Finite-time Analysis of the Multiarmed Bandit Problem" (UCB1); Lourenço, Martin & Stützle (2003),
-"Iterated Local Search" im *Handbook of Metaheuristics*.
+- de Koster, Le-Duc & Roodbergen (2007): Design and control of warehouse order picking: A
+  literature review. *European Journal of Operational Research* 182.
+- Henn, Koch & Wäscher (2011): Order Batching in Order Picking Warehouses: A Survey of Solution
+  Approaches. Working Paper 01/2011, Universität Magdeburg.
+- Lourenço, Martin & Stützle: Iterated Local Search. arXiv:math/0102188 (Vorfassung zum Kapitel
+  im *Handbook of Metaheuristics*).
+- Auer, Cesa-Bianchi & Fischer (2002): Finite-time Analysis of the Multiarmed Bandit Problem.
+  *Machine Learning* 47.
+
+Nicht selbst gelesen, nur nach diesen Übersichten zitiert: Gademann & van de Velde (2005), Ratliff
+& Rosenthal (1983), Elsayed (1981), Roodbergen & de Koster (2001), Bentley (1992).
 
 ## UX: Personalkosten-Regler ohne Kontext, warum der Wert höher als ein Stundenlohn liegt
 
 Auf Nutzerfrage ("Prüf bitte auch die restlichen Zahlen in der App auf Plausibilität") die übrigen
-Default-Werte (nicht die bereits geprüften Algorithmus-Prozentzahlen/Zitate) gegen reale Quellen
-geprüft: Gehgeschwindigkeit (1,3 m/s, Fachliteratur nennt 1,0-1,4 m/s für Fußkommissionierer),
-Pickzeit (18s, plausibel innerhalb der stark streuenden dokumentierten Bandbreite) und der
-Farbfehlsichtigkeits-Kommentar in `batch_constants.py` (~8% der Männer - korrekt für die hier
-relevante nord-/westeuropäische Population) waren alle unauffällig.
+Default-Werte angesehen. Gehgeschwindigkeit (1,3 m/s), Pickzeit (18 s) und Kostensatz (28 €/h) sind
+gesetzte Annahmen, keine Messwerte und nicht mit Quellen belegt; alle drei sind in der Seitenleiste
+einstellbar.
 
-Eine Stelle war zwar rechnerisch plausibel, aber im UI ohne jeden Kontext: **Personalkosten
-28 €/h.** Der reine Bruttolohn für Lagerarbeiter/Kommissionierer liegt 2025 in Deutschland bei ca.
-13,68-16 €/h - 28 €/h wirkt isoliert deutlich zu hoch. Rechnet man aber mit dem üblichen deutschen
-Vollkostensatz (Lohnnebenkosten ~20% plus Gemeinkosten-Aufschlag, in Summe eine gängige Faustregel
-von ca. dem 1,8-fachen des Bruttolohns), ergibt sich ca. 15 €/h × 1,8 ≈ 27 €/h - der Default ist
-also korrekt, aber nur unter dieser (bislang nirgends erklärten) Interpretation als voll beladener
-Kostensatz statt Bruttolohn. Anders als alle anderen Regler in diesem Abschnitt hatte
-"Personalkosten (€/h)" bislang gar keinen Hilfetext.
+Die **Personalkosten von 28 €/h** sind als Vollkostensatz gemeint (Bruttolohn plus
+Lohnnebenkosten und Gemeinkosten), nicht als Bruttolohn. Anders als die anderen Regler in diesem
+Abschnitt hatte "Personalkosten (€/h)" bislang gar keinen Hilfetext.
 
 **Fix:** Hilfetext ergänzt: "Vollkostensatz je Arbeitsstunde (Bruttolohn plus Lohnnebenkosten und
-anteilige Gemeinkosten), nicht der reine Bruttolohn - deshalb liegt der Wert deutlich über einem
-typischen Stundenlohn für Lagerpersonal." 99/99 Tests weiterhin grün (reiner Text-Zusatz), live im
+anteilige Gemeinkosten), nicht der reine Bruttolohn." 99/99 Tests weiterhin grün (reiner Text-Zusatz), live im
 Browser bestätigt (Tooltip rendert korrekt, keine Server-Fehler, Standardszenario weiterhin bei den
 goldenen 883 m).
 
@@ -1046,7 +1022,7 @@ gute Heuristiken, wenn die Zeit zum Beweisen der Optimalität fehlt.
 **Politur:** Zunächst gemessen, wie groß die tatsächliche 2-opt-Optimalitätslücke für dieses
 Lagermodell überhaupt ist (klein: 0-2% je nach Batch-Größe). Ein passender exakter Algorithmus in
 Polynomialzeit existiert in der Literatur (Ratliff & Rosenthal 1983, später von Roodbergen & de
-Koster auf Zwei-Block-Lager erweitert), ließ sich aber nicht sicher genug nachbauen (die kritische
+Koster auf Zwei-Block-Lager erweitert, zitiert nach de Koster et al. 2007), ließ sich aber nicht sicher genug nachbauen (die kritische
 Zustands-Übergangstabelle des Originalpapers war trotz mehrerer Recherche-Runden nicht zuverlässig
 extrahierbar, keine verifizierbare Referenzimplementierung auffindbar) - das Risiko eines stillen
 Korrektheitsfehlers war zu hoch. Held-Karp (der klassische exakte TSP-DP-Algorithmus) wurde
@@ -1066,8 +1042,8 @@ diese Fehlerklasse hinfällig.
 
 Ursprünglich war Kapazität ausschließlich als Positionsanzahl modelliert (jede Position zählt 1).
 Auf Nachfrage, ob das realistisch genug ist: **kommt darauf an**. Bei einheitlichen Artikelgrößen
-ist "Positionen" die in der Batching-Literatur übliche, einfache Vereinfachung und entspricht oft
-auch der Praxis bei Mehr-Tablett-Wagen mit fester Slot-Zahl. Bei stark heterogenen Sortimenten
+ist "Positionen" eine einfache Vereinfachung, passend zum Beispiel zu Wagen mit fester
+Slot-Zahl. Bei stark heterogenen Sortimenten
 (Grocery, General Merchandise) ist dagegen das Volumen der tatsächliche Flaschenhals - eine
 einzelne großvolumige Position kann einen Batch bereits füllen, ohne dass die reine
 Positionsanzahl das zeigt (siehe Beispielszenario "🛒 Heterogene Artikelgrößen"). Statt die

@@ -12,9 +12,8 @@ tatsächlichen Flaschenhals (Kartonvolumen) nicht abbildet. Beide Strategien
 funktionieren für beide Modi unverändert, nur das übergebene Array
 unterscheidet sich.
 
-- greedy_seed_batching: klassisches Seed-Verfahren aus der Batching-
-  Literatur (z. B. Gademann & van de Velde 2005, "Order batching to
-  minimize total travel time in a parallel-aisle warehouse"): startet jeden
+- greedy_seed_batching: Seed-Verfahren (Henn, Koch und Wäscher 2011 führen
+  diese Klasse auf Elsayed 1981 zurück): startet jeden
   neuen Batch mit der größten noch unverteilten Bestellung ("Seed") und
   füllt ihn greedy mit den Bestellungen auf, deren Positionen dem
   bisherigen Batch-Schwerpunkt am nächsten liegen, bis die Kapazität

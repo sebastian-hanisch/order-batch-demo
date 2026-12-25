@@ -12,12 +12,12 @@ nötig sind, hängt von der Gruppierung ab.
 
 Features:
 - Synthetisches Lagerlayout (parallele Gänge zwischen vorderer und hinterer
-  Quergasse, das Standardmodell der Kommissionier-Literatur) statt Luftlinie.
+  Quergasse, ein Ein-Block-Layout) statt Luftlinie.
 - Zwei selbst implementierte Batching-Strategien im Vergleich: Greedy-Seed
   (klassisches Seed-Verfahren) und Zonen-Sweep (sortiert nach Gang-
   Schwerpunkt, analog zum Sweep-Algorithmus der Tourenplanung-Demo).
 - Zwei umschaltbare Kapazitätsarten: max. Positionen je Batch (das
-  ursprüngliche, in der Literatur übliche Modell) oder max. Volumen je
+  ursprüngliche, einfache Modell) oder max. Volumen je
   Batch (realistischer bei sehr heterogenen Artikelgrößen, z. B. Grocery/
   General-Merchandise-Sortimenten) - auf Nutzeranfrage ergänzt.
 - Je Batch eine unabhängig optimierte Kommissionierroute: Nearest-Neighbor-
@@ -218,8 +218,8 @@ with st.sidebar:
     st.markdown("**Batch-Kapazität**")
     capacity_mode = st.radio(
         "Kapazitätsart", [CAPACITY_MODE_POSITIONS, CAPACITY_MODE_VOLUME], key="capacity_mode_radio", horizontal=True,
-        help="Positionen: jede Position zählt 1, unabhängig von ihrer Größe - die in der "
-        "Batching-Literatur übliche Vereinfachung, realistisch bei einheitlichen Artikelgrößen. "
+        help="Positionen: jede Position zählt 1, unabhängig von ihrer Größe - die einfache "
+        "Vereinfachung, passend bei einheitlichen Artikelgrößen. "
         "Volumen: jede Position beansprucht ihr tatsächliches Volumen - realistischer bei stark "
         "heterogenen Sortimenten (z. B. Grocery/General Merchandise).",
     )
@@ -250,8 +250,7 @@ with st.sidebar:
     cost_per_hour = st.slider(
         "Personalkosten (€/h)", *bounds("cost_per_hour_slider"), step=0.5, key="cost_per_hour_slider",
         help="Vollkostensatz je Arbeitsstunde (Bruttolohn plus Lohnnebenkosten und anteilige "
-        "Gemeinkosten), nicht der reine Bruttolohn - deshalb liegt der Wert deutlich über einem "
-        "typischen Stundenlohn für Lagerpersonal.",
+        "Gemeinkosten), nicht der reine Bruttolohn. Eine gesetzte Annahme, kein Messwert.",
     )
 
     st.button(
@@ -504,17 +503,17 @@ with st.expander("Wie funktioniert diese Demo?"):
 Lagerpositionen abgelaufen und gepickt. Ohne Batching bedeutet das: eine eigene Tour je
 Bestellung. Beim **Order Batching** werden mehrere Bestellungen zu einem gemeinsamen Batch
 zusammengefasst, den ein Kommissionierer in **einer** Tour abarbeitet - begrenzt durch eine
-Kapazität. Das Grundproblem geht auf frühe Arbeiten wie Elsayed (1981) zurück und ist seitdem
-in der Warehousing-Literatur gut dokumentiert; das hier verwendete Modell (paralleles
-Gang-Layout, Minimierung der gesamten Laufzeit) folgt insbesondere Gademann & van de Velde (2005).
+Kapazität. Seed-Verfahren zur Batchbildung führen Henn, Koch und Wäscher (2011) auf Elsayed
+(1981) zurück. Das Modell hier ist ein Lager mit parallelen Gängen, Zielgröße ist die gesamte
+Laufstrecke; die verwandte Arbeit von Gademann und van de Velde (2005) minimiert die gesamte
+Tourzeit in einem solchen Lager (zitiert nach de Koster u. a. 2007).
 
-**Lagerlayout:** Parallele Gänge zwischen einer vorderen und einer hinteren Quergasse - das in
-der Kommissionier-Literatur übliche Grundmodell (z. B. bei Roodbergen & de Koster für
-S-Shape-/Return-/Largest-Gap-Routing vorausgesetzt). Der Weg zwischen zwei Positionen in
+**Lagerlayout:** Parallele Gänge zwischen einer vorderen und einer hinteren Quergasse, ein
+sogenanntes Ein-Block-Layout (Henn u. a. 2011). Der Weg zwischen zwei Positionen in
 unterschiedlichen Gängen führt immer über eine der beiden Quergassen - genommen wird die
 kürzere der beiden Routen (vorne oder hinten herum). Die Packstation liegt fest vorne links.
 
-**Zwei Kapazitätsarten:** Die klassische Vereinfachung in der Batching-Literatur zählt jede
+**Zwei Kapazitätsarten:** Die einfache Vereinfachung zählt jede
 Position gleich (max. Positionen je Batch) - realistisch, solange die Artikel im Sortiment
 ähnlich groß sind. Bei stark heterogenen Artikelgrößen (z. B. Grocery/General Merchandise, wo
 eine Position eine einzelne Tüte Gewürz oder eine Kiste Getränke sein kann) ist das Volumen der
@@ -536,20 +535,20 @@ reduziert.
 **Verschachtelte Zuteilungs- und Routen-Suche:** Nach der ersten Batch-Bildung ist noch zweierlei
 offen: welche Bestellungen zusammen in einem Batch landen, UND in welcher Reihenfolge ein Batch
 seine Positionen abläuft (ein eigenständiges kleines Rundreiseproblem je Batch). Ein Benchmark
-gegen das echte Optimum (Vollenumeration auf winzigen Instanzen) zeigt, dass Greedy-Seed/Zonen-Sweep
-allein im Schnitt noch 8,7% zurückliegen: eine Inter-Batch-Suche verschiebt
-(Relocate) oder tauscht (Swap) Bestellungen zwischen Batches, wenn das die
+gegen das echte Optimum (Vollenumeration auf 12 winzigen Instanzen mit 7 Bestellungen) zeigte,
+dass Greedy-Seed mit 2-opt allein im Schnitt 8,7% über dem Optimum lag: eine Inter-Batch-Suche
+verschiebt (Relocate) oder tauscht (Swap) Bestellungen zwischen Batches, wenn das die
 Gesamtdistanz senkt - VERSCHACHTELT mit 2-opt-Zügen auf den einzelnen Batch-Routen, statt beides
 nacheinander abzuarbeiten. Ein Batch gilt erst dann als "fertig", wenn WEDER eine bessere Zuteilung
 NOCH eine bessere Route mehr gefunden wird. Grund für die Verschachtelung: bewertet man Zuteilungs-
 Entscheidungen anhand einer noch nicht routenoptimierten Distanz, können suboptimale Entscheidungen
-entstehen - derselbe Grundgedanke wie bei Won & Olafsson (2005), "Joint order batching and order
-picking in warehouse operations". Kandidaten werden dabei per Don't-Look-Bits ausgewählt (eine
-Warteschlange "auffälliger" Batches statt eines vollen Rescans bei jeder Iteration), was bei
-größeren Instanzen bis zu 3x schneller ist, ohne das Ergebnis systematisch zu verschlechtern. Im
-Optimum-Benchmark sank der Abstand dadurch auf 0,1%; auf realistischen Instanzgrößen ergaben sich
-insgesamt rund 10-25% kürzere Gesamtdistanz gegenüber reiner Konstruktion ohne jede Verbesserung
-(konsolidierter Stufen-Benchmark, Details siehe README).
+entstehen. Kandidaten werden dabei per Don't-Look-Bits ausgewählt (eine
+Warteschlange "auffälliger" Batches statt eines vollen Rescans bei jeder Iteration); gemessen war
+das 1,2- bis 3,2-mal schneller, am meisten bei 80 Bestellungen, und änderte die Distanz um −2,0%
+bis +1,8%. Ein früher Prototyp der Relocate/Swap-Suche verkürzte den Abstand zum Optimum auf den
+12 Instanzen auf 0,12%. Auf größeren Instanzen lag die verschachtelte Suche 10-25% unter der
+reinen Konstruktion ohne jede Verbesserung (vier Szenarien mit je drei Lagern und beiden
+Strategien, Details siehe README).
 
 **Iterated Local Search:** Reine Lokalsuche stoppt beim ERSTEN lokalen Optimum und kann es nicht
 wieder verlassen - deshalb wird nach Erreichen eines lokalen Optimums gezielt
@@ -558,13 +557,14 @@ verschlechtert) und danach erneut bis zum lokalen Optimum optimiert - wiederholt
 Zeitbudget reicht, das beste je gefundene Ergebnis wird behalten. Bei kleinen Instanzen passen so
 viele Dutzend Neustarts in das Budget, bei großen (wo schon ein einzelner Durchlauf teuer ist) nur
 wenige - das Zeitbudget skaliert sich also automatisch mit der Instanzgröße. Welches Ziel-Batch eine
-verschobene Bestellung bekommt, wird dabei nicht rein zufällig gewählt, sondern per UCB1 (eine
-Bandit-Explorationsstrategie aus dem Reinforcement-Learning-Bereich, Auer et al. 2002): jede
-(Bestellung, Ziel)-Kombination bekommt einen Score aus bisheriger Erfolgsrate plus einem
-Unsicherheits-Bonus für wenig ausprobierte Kombinationen. Ergebnis: durchweg kürzere Distanz auf
-realistischen Instanzgrößen (Details zu beiden Erweiterungen und den zahlreichen geprüften, aber
-wieder verworfenen Alternativen - u. a. Tabu Search, Simulated Annealing, Ant/Bee-Colony-Ideen -
-siehe README).
+verschobene Bestellung bekommt, wird dabei nicht rein zufällig gewählt, sondern nach einer an die
+Bandit-Strategie UCB1 (Auer u. a. 2002) angelehnten Regel: jede (Bestellung, Ziel)-Kombination
+bekommt einen Score aus bisheriger Erfolgsrate plus einem Bonus für wenig ausprobierte
+Kombinationen. Die Garantie von UCB1 gilt hier nicht (unter anderem hängen die Erfolge nicht nur
+von der gewählten Kombination ab). Gemessen: Iterated Local Search brachte 0-6% (Mittel 1,8%)
+kürzere Distanz; die UCB1-artige Zielwahl lag gegenüber zufälliger Wahl im Mittel über drei Lager
+zwischen 0,01% und 0,5% vorn, in einzelnen Lagern auch leicht zurück (Details und die verworfenen
+Alternativen, u. a. Tabu Search, Simulated Annealing, Ant-Colony-Ideen, siehe README).
 
 **Warum die Pickzeit konstant bleibt:** Jede Position wird unabhängig von der Batching-Strategie
 UND unabhängig von der Kapazitätsart genau einmal gepickt - die reine Pickzeit (Greifen/Scannen)
@@ -635,12 +635,14 @@ dem Gewicht $\sum_{i \in P_o} s_i$), und **in welcher Reihenfolge** die Position
 Batches abgelaufen werden (ein Rundreiseproblem je Batch). Letzteres ist im Allgemeinen ein
 Traveling-Salesman-Problem; für das hier verwendete Layout mit parallelen Gängen und zwei
 Quergassen (ein Block) gibt es allerdings einen polynomiellen exakten Algorithmus (Ratliff &
-Rosenthal 1983). Die Demo verwendet ihn nicht, sondern Nearest-Neighbor mit 2-opt. Die
-Schwierigkeit des Gesamtproblems kommt aus der Batch-Bildung (Gademann & van de Velde 2005).
+Rosenthal 1983, zitiert nach de Koster u. a. 2007). Die Demo verwendet ihn nicht, sondern
+Nearest-Neighbor mit 2-opt. Die Batch-Bildung ist NP-schwer, sobald mehr als zwei Bestellungen in
+einen Batch passen (Gademann & van de Velde 2005, zitiert nach de Koster u. a.; Kapazität dort als
+Anzahl Bestellungen).
 Beide Entscheidungen beeinflussen sich
 gegenseitig: welche Gruppierung eine kurze Route ermöglicht, hängt von den Positionen der
-beteiligten Bestellungen ab - eine gemeinsame exakte Lösung ist bei realistischen
-Instanzgrößen praktisch nicht mehr berechenbar. Die erste Gruppierung entsteht deshalb konstruktiv
+beteiligten Bestellungen ab. Exakte Verfahren für beides zusammen gibt es, die Rechenzeit wächst
+stark mit der Zahl der Bestellungen; die Demo rechnet heuristisch. Die erste Gruppierung entsteht konstruktiv
 in einem separaten ersten Schritt (Greedy-Seed bzw. Zonen-Sweep); die anschließende lokale Suche
 verfeinert Zuteilung UND Route dagegen VERSCHACHTELT (siehe unten), statt beide Entscheidungen
 strikt nacheinander zu optimieren.
@@ -677,13 +679,11 @@ Cheapest-Insertion-Bewertung der Zuteilungszüge und einem Sicherheitslimit von
 **Grenze reiner Lokalsuche:** Auch die vereinigte Nachbarschaft stoppt beim ERSTEN lokalen Optimum
 - es gibt keinen Mechanismus, es wieder zu verlassen, selbst wenn ein besseres lokales Optimum nur
 einen ungünstigen Zwischenschritt entfernt läge. Iterated Local Search adressiert genau das: eine
-Störung $p$ (ein paar zulässige Relocates: zufällige Bestellung, Ziel-Batch per UCB1 gewählt) erzeugt aus einer Lösung $\pi$ eine
+Störung $p$ (bis zu zwei zulässige Relocates: zufällige Bestellung, Ziel-Batch nach der an UCB1 angelehnten Regel) erzeugt aus einer Lösung $\pi$ eine
 benachbarte Startlösung $p(\pi)$, auf die erneut die verschachtelte Suche angewendet wird.
 Wiederholt für ein Zeitbudget statt eine feste Anzahl Wiederholungen, das beste je gefundene
-$\pi^*$ wird behalten - eine einfache, aber in der Metaheuristik-Literatur gut etablierte Form der
-Diversifikation (Lourenço, Martin & Stützle 2003), ohne die Zusatzkomplexität einer vollständigen
-Metaheuristik wie Simulated Annealing oder Tabu
-Search.
+$\pi^*$ wird behalten. Das ist das Schema Iterated Local Search (Lourenço, Martin & Stützle,
+arXiv:math/0102188).
 """
     )
 

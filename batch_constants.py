@@ -5,11 +5,10 @@ Werte nutzen, ohne Streamlit importieren zu müssen - dasselbe Muster wie in
 den anderen Demos (siehe z. B. vrp_constants.py).
 """
 
-# Okabe/Ito (2008) - eine der Standard-Paletten für farbfehlsichtige
-# Nutzer (Rot-Grün-Schwäche betrifft ~8% der Männer): jede Farbe bleibt
-# auch bei Deuteranopie/Protanopie von den anderen unterscheidbar, anders
-# als die ursprüngliche Palette (Rot #dc2626 direkt neben Grün #16a34a lag
-# zu nah beieinander). Schwarz aus dem Original-Set ersetzt durch ein Braun,
+# Farben nach Okabe/Ito ("Color Universal Design", jfly.uni-koeln.de/color), für Farbfehlsichtige
+# entworfen (Rot-Grün-Schwäche: bei Männern europäischer Abstammung rund 8 %, dieselbe Seite). Die
+# ursprüngliche Palette hatte Rot #dc2626 direkt neben Grün #16a34a. Schwarz aus dem Original-Set
+# ist durch ein Braun ersetzt (nicht eigens auf Unterscheidbarkeit geprüft),
 # da die Packstation (DEPOT_COLOR) bereits fast schwarz ist. Bei mehr
 # Batches als Farben (auf Nutzeranfrage geprüft, u. a. das
 # "Heterogene Artikelgrößen"-Szenario mit 15 Batches) wiederholt sich die
@@ -32,8 +31,7 @@ DEFAULT_AISLE_LENGTH = 30.0
 DEFAULT_AISLE_SPACING = 3.0
 DEFAULT_BATCH_CAPACITY = 15
 
-# Kapazitätsart: "Positionen" (jede Position zählt 1, das bisherige, in der
-# Batching-Literatur übliche Modell) oder "Volumen (l)" (Positionen haben
+# Kapazitätsart: "Positionen" (jede Position zählt 1, das einfache Modell) oder "Volumen (l)" (Positionen haben
 # unterschiedliches Volumen, realistischer bei sehr heterogenen Artikel-
 # größen, z. B. Grocery/General-Merchandise-Sortimenten - auf Nutzeranfrage
 # als zweiter, umschaltbarer Modus ergänzt statt den bisherigen zu ersetzen,
@@ -69,13 +67,8 @@ ILS_TIME_BUDGET_S = 1.5
 ILS_MAX_RESTARTS = 40
 ILS_PERTURB_STRENGTH = 2
 
-# UCB1 (Auer et al. 2002, klassische Bandit-Explorationsstrategie aus dem
-# RL-Bereich, auf Nutzeranfrage ergänzt): die Ziel-Batch-Wahl in
-# perturb_batches ist nicht mehr gleichverteilt zufällig, sondern gewichtet
-# nach Erfolgsrate PLUS einem expliziten Unsicherheits-Bonus für wenig
-# ausprobierte (Bestellung, Ziel-Batch)-Paare - anders als die zuvor
-# verworfene reine Erfolgs-Verstärkung (Pheromon-Zielwahl) verhindert der
-# Bonus strukturell, dass sich die Auswahl auf wenige "bewährte" Ziele
-# einpendelt. UCB_EXPLORATION_C=1.4 (~sqrt(2)) ist die in der Literatur für
-# binäre [0,1]-Belohnungen übliche Konstante, siehe README-Benchmark.
+# Zielwahl in Anlehnung an UCB1 (Auer et al. 2002): die Ziel-Batch-Wahl in perturb_batches ist
+# nicht gleichverteilt zufällig, sondern gewichtet nach Erfolgsrate PLUS einem Bonus für wenig
+# ausprobierte (Bestellung, Ziel-Batch)-Paare. Die Regret-Schranke von UCB1 gilt hier nicht (siehe
+# README). UCB_EXPLORATION_C=1.4 liegt nahe bei sqrt(2), der Konstante im UCB1-Index bei Auer et al.
 UCB_EXPLORATION_C = 1.4

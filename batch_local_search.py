@@ -14,10 +14,10 @@ Drei Ebenen lokaler Suche:
    "erledigt", wenn WEDER die Zuteilungs- NOCH die Routing-Nachbarschaft
    noch etwas verbessert. Auf Nutzeranfrage ergänzt, nachdem ein Benchmark
    gegen das echte Optimum (Vollenumeration auf winzigen Instanzen) zeigte,
-   dass Greedy-Seed/Zonen-Sweep trotz eigener 2-opt-Politur im Schnitt noch
-   8,7% hinter dem Optimum zurückliegen (Details siehe README) - die
+   dass Greedy-Seed trotz eigener 2-opt-Politur im Schnitt noch
+   8,7% hinter dem Optimum zurückliegt (Details siehe README) - die
    Batch-ZUTEILUNG selbst blieb bislang nach der Konstruktion unangetastet.
-   Mit Inter-Batch-Suche sank der Abstand zum Optimum auf 0,1%, auf
+   Mit einem Prototyp der Inter-Batch-Suche sank der Abstand auf 0,12%, auf
    realistischen Instanzgrößen ergaben sich 5-20% kürzere Gesamtdistanz
    ggü. der bereits 2-opt-polierten Konstruktion (konsolidierter Stufen-
    Benchmark, siehe README - ersetzt eine zuvor an drei Stellen leicht
@@ -37,9 +37,7 @@ Drei Ebenen lokaler Suche:
    Die Verschachtelung mit 2-opt (statt wie ursprünglich die gesamte
    Zuteilungssuche mit Nearest-Neighbor-Qualitäts-Routen laufen zu lassen
    und erst am Ende einmalig je Batch zu polieren) wurde auf Nutzeranfrage
-   ergänzt, nachdem die Literatur dazu (Won/Olafsson 2005, "Joint order
-   batching and order picking in warehouse operations") denselben
-   Grundgedanken nahelegte: die bisherige zweistufige Reihenfolge bewertete
+   ergänzt: die bisherige zweistufige Reihenfolge bewertete
    Zuteilungszüge anhand noch nicht routenoptimierter Distanzen, was zu
    suboptimalen Zuteilungsentscheidungen führen kann. Über mehrere
    unabhängige Testinstanzen empirisch bestätigt: ~1-2% kürzere Endergebnisse
@@ -49,7 +47,8 @@ Drei Ebenen lokaler Suche:
    Vergleich mit sechs anderen, dabei gescheiterten Metaheuristik-Ideen).
 
    Auf Nutzeranfrage ergänzt: Kandidaten-Auswahl per Don't-Look-Bits
-   (Bentley 1992, Standardtechnik in TSP/VRP-Lokalsuche) statt vollem
+   (in der TSP-Lokalsuche übliche Technik, u. a. Bentley 1992,
+   zitiert nach Lourenço, Martin und Stützle) statt vollem
    Rescan aller Batches bei jeder Iteration - eine Warteschlange "noch zu
    prüfender" Batches statt bei jedem Zug wieder bei Batch 0 anzufangen.
    Findet dieselbe Nachbarschaft, nur in anderer Reihenfolge - Geschwindig-
@@ -70,8 +69,8 @@ Drei Ebenen lokaler Suche:
    der erste Hebel seit der ursprünglichen Inter-Batch-Suche, der einen
    konsistenten zusätzlichen Gewinn brachte.
 
-   Die Ziel-Batch-Wahl innerhalb der Störung (perturb_batches) nutzt UCB1
-   (Auer et al. 2002, Bandit-Explorationsstrategie aus dem RL-Bereich) statt
+   Die Ziel-Batch-Wahl innerhalb der Störung (perturb_batches) ist an UCB1
+   (Auer et al. 2002, Bandit-Strategie) angelehnt statt
    gleichverteiltem Zufall - auf Nutzeranfrage nach RL-Explorationsstrategien
    geprüft und als einzige von elf zuvor getesteten Metaheuristik-Varianten
    bei KEINER Instanzgröße im Mittel schlechter (siehe README-Benchmark).
@@ -326,11 +325,7 @@ def _try_moves_from_batch(i, batches, routes, dists, orders, capacity, item_size
 
 def _try_move_or_two_opt(i, batches, routes, dists, orders, capacity, item_sizes, D):
     """Verschachtelt Zuteilungs- und Routing-Nachbarschaft für Batch i, statt
-    sie nacheinander abzuarbeiten (siehe Won/Olafsson 2005, "Joint order
-    batching and order picking in warehouse operations" - dort wird die
-    Batchbildung ebenfalls anhand der TATSÄCHLICHEN Routenqualität statt
-    einer groben Näherung bewertet, wenn auch für eine andere Zielfunktion,
-    Kommissionierzeit UND Bestellungs-Wartezeit statt hier nur Distanz).
+    sie nacheinander abzuarbeiten.
     Zuerst wird wie gehabt ein verbessernder Relocate/Swap versucht; erst
     wenn keiner mehr gefunden wird, ein verbessernder 2-opt-Zug auf der
     Route von Batch i selbst. Batch i gilt erst dann als "erledigt" (verlässt
@@ -360,7 +355,7 @@ def _try_move_or_two_opt(i, batches, routes, dists, orders, capacity, item_sizes
 
 
 def _inter_batch_search_dlb_from_state(batches, routes, dists, orders, capacity, item_sizes, D, active_init, max_moves=LOCAL_SEARCH_MAX_MOVES):
-    """Kern der Don't-Look-Bits-Suche (Bentley 1992): eine Warteschlange
+    """Kern der Don't-Look-Bits-Suche: eine Warteschlange
     "auffälliger" Batches statt bei jeder Iteration wieder bei Batch 0 von
     vorn zu beginnen. Ein Batch verlässt die Warteschlange, sobald von ihm
     aus WEDER ein verbessernder Zuteilungs- NOCH ein verbessernder 2-opt-Zug
@@ -513,11 +508,11 @@ def inter_batch_local_search_history(batches, orders, capacity, item_sizes, D, m
 
 
 def _select_ucb_target(oid, candidates_j, ucb_tries, ucb_successes, ucb_total, c):
-    """UCB1 (Auer et al. 2002): wählt unter den zulässigen Ziel-Batches
+    """In Anlehnung an UCB1 (Auer et al. 2002): wählt unter den zulässigen Ziel-Batches
     dasjenige mit dem höchsten Score aus Erfolgsrate PLUS Unsicherheits-Bonus
     (score = Erfolgsrate + c*sqrt(ln(N)/n), N = Gesamtzahl bisheriger
     Versuche). Noch nie für diese Bestellung probierte Ziele bekommen
-    score=∞ (Standard-UCB1-Initialisierung: erst alles mindestens einmal
+    score=∞ (wie bei UCB1: erst alles mindestens einmal
     versuchen) - das erste unbesuchte Ziel in Iterationsreihenfolge gewinnt
     dabei immer, ein simpler, aber korrekter Kurzschluss (Ties werden sonst
     nie durch einen späteren ebenfalls-unbesuchten Kandidaten ersetzt)."""
@@ -543,7 +538,7 @@ def perturb_batches(batches, orders, capacity, item_sizes, rng, ucb_tries, ucb_s
     Die QUELL-Bestellung wird weiterhin gleichverteilt zufällig gewählt
     (eine gezielte "schlechteste zuerst"-Auswahl wurde geprüft und verworfen,
     siehe README - sie schränkt die Vielfalt der ausprobierten Züge ein).
-    Die ZIEL-Batch-Wahl dagegen nutzt UCB1 (siehe _select_ucb_target,
+    Die ZIEL-Batch-Wahl dagegen ist an UCB1 angelehnt (siehe _select_ucb_target,
     Auer et al. 2002) statt gleichverteiltem Zufall - im Gegensatz zur
     ebenfalls verworfenen reinen Erfolgs-Verstärkung (Pheromon-Zielwahl,
     siehe README) verhindert der explizite Unsicherheits-Bonus, dass sich
